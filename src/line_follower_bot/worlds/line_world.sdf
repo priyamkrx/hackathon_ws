@@ -1,0 +1,60 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="line_world">
+    <!-- Basic Gazebo setup -->
+    <plugin
+      filename="libgz-sim-physics-system.so"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="libgz-sim-scene-broadcaster-system.so"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+        filename="libgz-sim-sensors-system.so"
+        name="gz::sim::systems::Sensors">
+    </plugin>
+    
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+    </light>
+
+    <!-- The ground -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse><specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- THE HACKATHON LINE (Known Path) -->
+    <model name="line">
+      <static>true</static>
+      <link name="line_link">
+        <visual name="line_visual">
+          <geometry>
+            <polyline>
+              <point>0 0 0.001</point> 
+              <point>5 0 0.001</point>
+              <point>5 5 0.001</point>
+              <height>0.1</height>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
+

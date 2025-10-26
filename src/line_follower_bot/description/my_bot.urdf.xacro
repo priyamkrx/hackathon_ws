@@ -1,0 +1,231 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="my_bot">
+
+  <!-- Constants -->
+  <xacro:property name="PI" value="3.1415926535897931" />
+
+  <xacro:property name="chassis_length" value="0.3" />
+  <xacro:property name="chassis_width" value="0.3" />
+  <xacro:property name="chassis_height" value="0.15" />
+  <xacro:property name="chassis_mass" value="1.5" />
+
+  <xacro:property name="wheel_radius" value="0.05" />
+  <xacro:property name="wheel_thickness" value="0.04" />
+  <xacro:property name="wheel_mass" value="0.2" />
+  <xacro:property name="wheel_separation" value="0.35" />
+
+  <xacro:property name="caster_radius" value="0.05" />
+  <xacro:property name="caster_mass" value="0.1" />
+
+  <!-- helper angle -->
+  <xacro:property name="half_pi" value="${PI/2.0}" />
+
+  <!-- Precomputed inertias (avoid complex inline expressions) -->
+  <!-- chassis -->
+  <xacro:property name="chassis_ixx" value="${(1.0/12.0) * chassis_mass * (chassis_width*chassis_width + chassis_height*chassis_height)}"/>
+  <xacro:property name="chassis_iyy" value="${(1.0/12.0) * chassis_mass * (chassis_length*chassis_length + chassis_height*chassis_height)}"/>
+  <xacro:property name="chassis_izz" value="${(1.0/12.0) * chassis_mass * (chassis_length*chassis_length + chassis_width*chassis_width)}"/>
+
+  <!-- wheel (solid cylinder about central axes) -->
+  <xacro:property name="wheel_ixx" value="${(1.0/12.0) * wheel_mass * (3.0*wheel_radius*wheel_radius + wheel_thickness*wheel_thickness)}"/>
+  <xacro:property name="wheel_iyy" value="${(1.0/12.0) * wheel_mass * (3.0*wheel_radius*wheel_radius + wheel_thickness*wheel_thickness)}"/>
+  <xacro:property name="wheel_izz" value="${(1.0/2.0) * wheel_mass * (wheel_radius*wheel_radius)}"/>
+
+  <!-- caster (solid sphere) -->
+  <xacro:property name="caster_i" value="${(2.0/5.0) * caster_mass * (caster_radius*caster_radius)}"/>
+
+  <!-- Dummy root so robot isn't root-less in some simulators -->
+  <link name="dummy_root_link"/>
+
+  <joint name="dummy_joint" type="fixed">
+    <parent link="dummy_root_link" />
+    <child link="base_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- Chassis -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+      <material name="grey">
+        <color rgba="0.5 0.5 0.5 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${chassis_mass}"/>
+      <inertia ixx="${chassis_ixx}" ixy="0.0" ixz="0.0"
+               iyy="${chassis_iyy}" iyz="0.0"
+               izz="${chassis_izz}" />
+    </inertial>
+  </link>
+
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+
+  <!-- Wheel macro (uses precomputed inertia values) -->
+  <xacro:macro name="wheel_link" params="prefix">
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <!-- rotate cylinder so its axis is along the joint axis -->
+        <origin xyz="0 0 0" rpy="${half_pi} 0 0" />
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_thickness}"/>
+        </geometry>
+        <material name="blue">
+          <color rgba="0.2 0.2 1.0 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${half_pi} 0 0" />
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_thickness}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="${half_pi} 0 0" />
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="${wheel_ixx}" ixy="0.0" ixz="0.0"
+                 iyy="${wheel_iyy}" iyz="0.0"
+                 izz="${wheel_izz}" />
+      </inertial>
+    </link>
+    <gazebo reference="${prefix}_wheel_link">
+      <material>Gazebo/Blue</material>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:wheel_link prefix="left"/>
+  <xacro:wheel_link prefix="right"/>
+
+  <!-- Wheel joints -->
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <origin xyz="0 ${wheel_separation/2} ${-chassis_height/2 + wheel_radius}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <origin xyz="0 ${-wheel_separation/2} ${-chassis_height/2 + wheel_radius}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- Caster wheel -->
+  <link name="caster_wheel_link">
+    <visual>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+      <material name="black">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${caster_mass}"/>
+      <inertia ixx="${caster_i}" ixy="0.0" ixz="0.0"
+               iyy="${caster_i}" iyz="0.0"
+               izz="${caster_i}" />
+    </inertial>
+  </link>
+  <gazebo reference="caster_wheel_link">
+    <material>Gazebo/Black</material>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+  </gazebo>
+
+  <joint name="caster_wheel_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_wheel_link"/>
+    <origin xyz="${chassis_length/2 - caster_radius} 0 ${-chassis_height/2 + wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Camera -->
+  <link name="camera_link"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${chassis_length/2} 0 ${-chassis_height/2}" rpy="0 ${half_pi} 0"/>
+  </joint>
+
+  <gazebo reference="camera_link">
+    <sensor name="line_camera" type="camera">
+      <update_rate>30.0</update_rate>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>320</width>
+          <height>240</height>
+          <format>B8G8R8</format>
+        </image>
+        <clip>
+          <near>0.02</near>
+          <far>300</far>
+        </clip>
+      </camera>
+      <topic>/camera/image_raw</topic>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin
+      filename="libgz-sim-ros-camera-system.so"
+      name="gz::sim::systems::Camera">
+      <ros>
+        <namespace>/camera</namespace>
+        <remapping>image_raw:=image_raw</remapping>
+      </ros>
+    </plugin>
+  </gazebo>
+
+  <!-- ros2_control -->
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSystem</plugin>
+    </hardware>
+    <joint name="left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-10</param>
+        <param name="max">10</param>
+      </command_interface>
+      <state_interface name="position" />
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-10</param>
+        <param name="max">10</param>
+      </command_interface>
+      <state_interface name="position" />
+      <state_interface name="velocity" />
+    </joint>
+  </ros2_control>
+
+  <!-- Gazebo ros2_control plugin -->
+  <gazebo>
+    <!-- NOTE: replace the package:// path below with the actual path to your controllers.yaml if needed -->
+    <plugin
+      filename="libgz_ros2_control-system.so"
+      name="gz::sim::systems::Ros2Control">
+      <parameters>package://line_follower_bot/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

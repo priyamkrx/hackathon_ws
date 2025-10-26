@@ -1,0 +1,34 @@
+# This file configures the "Muscles" for your robot
+# It tells ros2_control what controllers to load
+controller_manager:
+  ros__parameters:
+    update_rate: 100 # Hz
+
+    # Controller 1: The Joint State Broadcaster
+    # This reads all joint states (position, velocity) and publishes them
+    # to /joint_states and /dynamic_joint_states
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    # Controller 2: The Differential Drive Controller (The one that matters)
+    # This subscribes to /diff_drive_controller/cmd_vel_unstamped
+    # and calculates the correct wheel velocities
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+      ros__parameters:
+        # --- Joint Names ---
+        left_wheel_names: ["left_wheel_joint"]
+        right_wheel_names: ["right_wheel_joint"]
+
+        # --- Robot Dimensions (Must match your URDF) ---
+        wheel_separation: 0.35  # from my_bot.urdf.xacro
+        wheel_radius: 0.05      # from my_bot.urdf.xacro
+        
+        # --- Controller Settings ---
+        use_stamped_vel: false # We will send simple Twist messages
+        
+        # --- Odometry (For the Grading Node) ---
+        odom_frame_id: odom
+        base_frame_id: base_link
+        publish_rate: 50.0
+
